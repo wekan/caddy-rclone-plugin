@@ -13,7 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-26, windows-latest]
+        # The ARM pool repeatedly failed to acquire a runner for this job.
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -29,6 +30,12 @@ jobs:
       - run: go test -count=1 ./...
         env:
           CGO_ENABLED: "0"
+      - name: Compile the macOS ARM64 test binary
+        if: runner.os == 'macOS'
+        env:
+          CGO_ENABLED: "0"
+          GOARCH: arm64
+        run: go test -c -o "$RUNNER_TEMP/rclone-arm64.test" .
       - name: gofmt
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l .)"
